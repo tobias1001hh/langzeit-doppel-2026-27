@@ -458,6 +458,19 @@ window.TURNIERDATEN = {
   if (spielbetrieb && (D.teams || []).length) {
 
     var sp = "";
+    // Zeitwertung: Sieger nennen (bei 1:1 Sätzen sonst nicht erkennbar), ab ST2 ggf. Deciding Point
+    function zeitText(b) {
+      var art = b.sieger === b.heim ? "Heimsieg" : "Auswärtssieg";
+      var sh = 0, sg = 0, oh = 0, og = 0;
+      String(b.ergebnis).split(/\s+/).forEach(function (s) {
+        var m = s.match(/^(\d+):(\d+)$/); if (!m) return;
+        var h = +m[1], g = +m[2];
+        var fertig = (h >= 6 || g >= 6) && (Math.abs(h - g) >= 2 || h === 7 || g === 7);
+        if (fertig) { if (h > g) sh++; else sg++; } else { oh = h; og = g; }
+      });
+      var dp = b.spieltag >= 2 && sh === sg && oh === og;
+      return art + " (Zeit" + (dp ? ": Deciding Point" : "") + ")";
+    }
     var gruppenName = { Top: "Top-Gruppe", Mitte: "Mittelgruppe", Kreuz: "Kreuzspiel" };
     (D.spieltage || []).forEach(function (t) {
       if (t.phase) sp += "<h3 class='phase-titel'>" + esc(t.phase) + "</h3>";
@@ -470,7 +483,7 @@ window.TURNIERDATEN = {
         }
         var status = b.ergebnis ? "<span class='badge fertig'>gespielt</span>" : b.termin ? "<span class='badge termin'>Termin steht</span>" : "<span class='badge offen'>offen</span>";
         var ort = b.termin ? fmt(b.termin) + (b.halle ? "<br><span class='hinweis'>" + esc(b.halle) + "</span>" : "") : status;
-        var erg = b.ergebnis ? esc(b.ergebnis) + (b.zeitwertung ? " <span class='hinweis'>(Zeit)</span>" : "") : (b.termin ? status : "");
+        var erg = b.ergebnis ? esc(b.ergebnis) + (b.zeitwertung ? " <span class='hinweis'>" + zeitText(b) + "</span>" : "") : (b.termin ? status : "");
         sp += "<tr><td class='heim'>" + grp + esc(teamName[b.heim]) + "</td><td>" + esc(teamName[b.gast]) + "</td><td>" + ort + "</td><td>" + erg + "</td></tr>";
       });
       sp += "</tbody></table></div></div>";
